@@ -4,102 +4,120 @@ namespace App\Http\Controllers\Usuario;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Usuario;
+use App\Models\User;
 use App\Models\Rol;
-use App\Models\Cancha;
 use Illuminate\Support\Facades\Hash;
 
 class UsuarioController extends Controller
 {
     /**
-     * Muestra una lista de los usuarios.
+     * Mostrar la lista de usuarios.
      */
     public function index()
     {
-        $usuarios = Usuario::with('rol')
-            ->orderBy('id_usuario')
+        $usuarios = User::with('rol')
+            ->orderBy('id', 'asc')
             ->get();
 
         return view('usuarios.table', compact('usuarios'));
     }
 
     /**
-     * Muestra el formulario para crear un nuevo usuario.
+     * Mostrar formulario de creación de usuario.
      */
     public function create()
     {
-        return view('usuarios.create', [
-            'rol' => rol::orderBy('nombre_rol')->get(['id_rol','nombre_rol'])
-        ]);
+        $roles = Rol::orderBy('nombre_rol')->get(['id_rol', 'nombre_rol']);
+        return view('usuarios.create', compact('roles'));
     }
 
-    public function show(Usuario $usuario)
+    /**
+     * Guardar un nuevo usuario.
+     */
+    public function store(Request $request)
     {
-    return view('usuarios.show', compact('usuario'));
-    }
-    /**
-     * Guarda un nuevo usuario en la base de datos.
-     */
-public function store(Request $request)
-{
-    $request->validate([
-        'nombre' => 'required|string|max:100',
-        'correo' => 'required|email|unique:usuarios,correo',
-        'contraseña' => 'required|string|min:6',
-        'telefono' => 'nullable|string|max:10',
-    ]);
-
-    Usuario::create([
-        'nombre' => $request->nombre,
-        'correo' => $request->correo,
-        'contraseña' => Hash::make($request->contraseña), // encriptamos
-        'telefono' => $request->telefono,
-    ]);
-
-    return redirect()->route('usuarios.index')->with('ok', 'Usuario creado correctamente.');
-}
-
-
-    /**
-     * Muestra el formulario de edición de un usuario.
-     */
-    public function edit(Usuario $usuario)
-    {
-        return view('usuarios.edit', [
-            'usuario' => $usuario,
-            'rol' => rol::orderBy('nombre_rol')->get(['id_rol','nombre_rol'])
+        $request->validate([
+            'nombre' => 'required|string|max:100',
+            'apellidos' => 'nullable|string|max:100',
+            'email' => 'required|email|unique:users,email', // ✅ corregido
+            'password' => 'required|string|min:6',
+            'telefono' => 'nullable|string|max:20',
+            'tipo_documento' => 'nullable|string|max:20',
+            'numero_identificacion' => 'nullable|string|max:50',
+            'genero' => 'nullable|string|max:20',
+            'id_rol' => 'nullable|integer|exists:rol,id_rol',
         ]);
+
+        User::create([
+            'nombre' => $request->nombre,
+            'apellidos' => $request->apellidos,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'telefono' => $request->telefono,
+            'tipo_documento' => $request->tipo_documento,
+            'numero_identificacion' => $request->numero_identificacion,
+            'genero' => $request->genero,
+            'id_rol' => $request->id_rol,
+        ]);
+
+        return redirect()->route('usuarios.index')->with('ok', 'Usuario creado correctamente.');
     }
 
     /**
-     * Actualiza un usuario en la base de datos.
+     * Mostrar detalles de un usuario.
      */
-public function update(Request $request, Usuario $usuario)
-{
-     $request->validate([
-        'nombre' => 'required|string|max:100',
-        'correo' => 'required|email|unique:usuarios,correo,' . $usuario->id_usuario . ',id_usuario',
-        'telefono' => 'nullable|string|max:10',
-    ]);
-
-    $usuario->update([
-        'nombre' => $request->nombre,
-        'correo' => $request->correo,
-        'telefono' => $request->telefono,
-    ]);
-
-    return redirect()->route('usuarios.index')->with('ok', 'Usuario actualizado exitosamente.');
-}
-
+    public function show(User $usuario)
+    {
+        return view('usuarios.show', compact('usuario'));
+    }
 
     /**
-     * Elimina un usuario de la base de datos.
+     * Mostrar formulario de edición.
      */
-    public function destroy(Usuario $usuario)
+    public function edit(User $usuario)
+    {
+        $roles = Rol::orderBy('nombre_rol')->get(['id_rol', 'nombre_rol']);
+        return view('usuarios.edit', compact('usuario', 'roles'));
+    }
+
+    /**
+     * Actualizar usuario.
+     */
+    public function update(Request $request, User $usuario)
+    {
+        $request->validate([
+            'nombre' => 'required|string|max:100',
+            'apellidos' => 'nullable|string|max:100',
+            'email' => 'required|email|unique:users,email,' . $usuario->id, // ✅ corregido
+            'telefono' => 'nullable|string|max:20',
+            'tipo_documento' => 'nullable|string|max:20',
+            'numero_identificacion' => 'nullable|string|max:50',
+            'genero' => 'nullable|string|max:20',
+            'id_rol' => 'nullable|integer|exists:rol,id_rol',
+        ]);
+
+        $usuario->update($request->only([
+            'nombre',
+            'apellidos',
+            'email',
+            'telefono',
+            'tipo_documento',
+            'numero_identificacion',
+            'genero',
+            'id_rol',
+        ]));
+
+        return redirect()->route('usuarios.index')->with('ok', 'Usuario actualizado exitosamente.');
+    }
+
+    /**
+     * Eliminar usuario.
+     */
+    public function destroy(User $usuario)
     {
         try {
             $usuario->delete();
-            return back()->with('ok','Usuario eliminado correctamente.');
+            return back()->with('ok', 'Usuario eliminado correctamente.');
         } catch (\Throwable $e) {
             return back()->withErrors('No se puede eliminar: tiene registros relacionados.');
         }

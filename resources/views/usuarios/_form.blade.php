@@ -15,6 +15,7 @@
             @error('nombre')<p class="text-red-600 text-sm mt-1">{{ $message }}</p>@enderror
         </div>
 
+         
         {{-- Correo --}}
         <div>
             <label class="block text-sm font-medium mb-1">Correo *</label>

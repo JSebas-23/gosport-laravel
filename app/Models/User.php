@@ -13,12 +13,20 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, HasProfilePhoto, Notifiable, TwoFactorAuthenticatable;
 
+    protected $table = 'users';
+    protected $primaryKey = 'id';
+    public $timestamps = true;
+
     protected $fillable = [
-        'name',
+        'nombre',
+        'apellidos',
         'email',
-        'password',
         'telefono',
-		'id_rol'
+        'tipo_documento',
+        'numero_identificacion',
+        'genero',
+        'password',
+        'id_rol'
     ];
 
     protected $hidden = [
@@ -28,16 +36,13 @@ class User extends Authenticatable
         'two_factor_secret',
     ];
 
-    protected $appends = [
-        'profile_photo_url',
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
     ];
 
-    protected function casts(): array
+    public function rol()
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return $this->belongsTo(Rol::class, 'id_rol');
     }
 }
-
